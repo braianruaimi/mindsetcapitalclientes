@@ -79,11 +79,6 @@
             </div>
 
             <h3 class="section-title">Detalles del Préstamo</h3>
-            
-            <div class="form-group">
-                <label>Monto Solicitado (ARS)*</label>
-                <input type="number" id="monto-solicitado" name="Monto_Solicitado" min="50000" max="1000000" required placeholder="Min $50.000 - Max $1.000.000">
-            </div>
 
             <div class="form-group">
                 <label>Selecciona tu Plan*</label>
@@ -149,7 +144,7 @@
                             <ul>
                                 <li>$200.000 abona $115.000 c/u</li>
                                 <li>$300.000 abona $180.000 c/u</li>
-                                <li>$500.000 abona $170.000 c/u</li>
+                                <li>$500.000 abona $270.000 c/u</li>
                             </ul>
                         </div>
                     </div>
@@ -172,6 +167,11 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <label>Monto Solicitado (ARS)*</label>
+                <input type="number" id="monto-solicitado" name="Monto_Solicitado" min="50000" max="1000000" required placeholder="Min $50.000 - Max $1.000.000">
+            </div>
+
             <h3 class="section-title">Datos Bancarios</h3>
             
             <div class="form-group">
@@ -183,6 +183,11 @@
             <div class="form-group">
                 <label>Fecha de pago sugerida*</label>
                 <input type="date" name="Fecha_Pago" required>
+            </div>
+
+            <div class="form-group">
+                <label>Notas</label>
+                <textarea name="Notas" rows="3" placeholder="Si el cliente necesita aclarar algo, escríbalo aquí..."></textarea>
             </div>
 
             <h3 class="section-title">Condiciones del Contrato</h3>
