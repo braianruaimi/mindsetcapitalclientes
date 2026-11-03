@@ -23,13 +23,13 @@
             <p>(Documento confidencial – Uso exclusivo del solicitante)</p>
         </div>
 
-        <form id="loan-form" action="https://formsubmit.co/mind.set.capital.pres@gmail.com" method="POST">
+        <form id="loan-form"         action="https://api.web3forms.com/submit" method="POST">
             
-            <input type="hidden" name="_subject" value="Nueva Solicitud de Préstamo - Mind Set Capital">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_captcha" value="true">
-            <input type="hidden" name="_next" id="next-url" value="">
-            <input type="text" name="_honey" class="honeypot" tabindex="-1" autocomplete="off">
+                    <input type="hidden" name="access_key" value="d3b1bada-0af6-4f60-8b54-3adde08998bb">
+                    <input type="hidden" name="subject" value="Nueva Solicitud de Préstamo - Mind Set Capital">
+                    <input type="hidden" name="from_name" value="Mind Set Capital">
+                    <input type="hidden" name="redirect" id="next-url" value="https://mindsetcap.xyz/gracias.html">
+                    <input type="checkbox" name="botcheck" class="honeypot" tabindex="-1" autocomplete="off" style="display:none">
 
             <div class="form-row">
                 <div class="form-group">
@@ -231,7 +231,7 @@
             const isHttp = /^https?:$/.test(window.location.protocol);
             nextUrl.value = isHttp
                 ? new URL('gracias.html', window.location.href).toString()
-                : 'https://formsubmit.co/thanks';
+                : 'https://mindsetcap.xyz/gracias.html';
         }
 
         const updateParentPanelHeights = (panel) => {
