@@ -31,6 +31,7 @@
                     <input type="hidden" name="redirect" id="next-url" value="https://mindsetcap.xyz/gracias.html">
                     <input type="checkbox" name="botcheck" class="honeypot" tabindex="-1" autocomplete="off" style="display:none">
 
+            <div id="application-step">
             <div class="form-row">
                 <div class="form-group">
                     <label>Nombre*</label>
@@ -173,7 +174,8 @@
 
             <div class="form-group">
                 <label>Monto Solicitado (ARS)*</label>
-                <input type="number" id="monto-solicitado" name="Monto_Solicitado" min="50000" max="1000000" required placeholder="Min $50.000 - Max $1.000.000">
+                <input type="number" id="monto-solicitado" name="Monto_Solicitado" min="50000" max="2000000" required placeholder="Min $50.000 - Max $2.000.000">
+                <small class="error-text" id="monto-error" aria-live="polite"></small>
             </div>
 
             <h3 class="section-title">Datos Bancarios</h3>
@@ -211,7 +213,29 @@
                 <label for="acepto_terminos" class="checkbox-label">ACEPTO las condiciones de contrato especificadas.</label>
             </div>
 
-            <button type="submit" class="btn-submit">Guardar - Enviar Solicitud</button>
+            <button type="submit" class="btn-submit">Revisar contrato</button>
+            </div>
+
+            <section id="contract-step" hidden aria-labelledby="contract-title">
+                <h3 class="section-title" id="contract-title" tabindex="-1">Contrato de mutuo - revisión</h3>
+                <p>Revisa los datos antes de aceptar y firmar. La solicitud está sujeta a aprobación y desembolso.</p>
+                <div class="contract-box" id="contract-content"></div>
+                <input type="hidden" name="Contrato_Revisado" id="contract-submission">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="acepto_contrato" name="Acepta_Contrato" value="SI" required disabled>
+                    <label for="acepto_contrato" class="checkbox-label">Acepto el contrato de mutuo y los datos indicados.</label>
+                </div>
+                <label for="signature-canvas">Firma manuscrita en pantalla*</label>
+                <p class="helper-text" id="signature-help">Firma con el dedo, lápiz o mouse. Esta es una firma electrónica manuscrita, no una firma digital certificada.</p>
+                <canvas id="signature-canvas" width="800" height="220" tabindex="0" role="img" aria-label="Recuadro de firma manuscrita" aria-describedby="signature-help signature-error"></canvas>
+                <small class="error-text" id="signature-error" role="alert"></small>
+                <button type="button" class="btn-secondary" id="clear-signature">Borrar firma</button>
+                <div class="contract-actions">
+                    <button type="button" class="btn-secondary" id="edit-application">Volver a editar</button>
+                    <button type="submit" class="btn-submit" id="send-application">Firmar y enviar solicitud</button>
+                </div>
+                <p class="error-text" id="submission-error" role="alert"></p>
+            </section>
         </form>
     </div>
 
@@ -226,6 +250,19 @@
         const planError = document.getElementById('plan-error');
         const masterPlansToggle = document.querySelector('.plans-master-toggle');
         const montoSolicitadoInput = document.getElementById('monto-solicitado');
+        const montoError = document.getElementById('monto-error');
+        const applicationStep = document.getElementById('application-step');
+        const contractStep = document.getElementById('contract-step');
+        const contractContent = document.getElementById('contract-content');
+        const contractSubmission = document.getElementById('contract-submission');
+        const contractAcceptance = document.getElementById('acepto_contrato');
+        const signatureCanvas = document.getElementById('signature-canvas');
+        const signatureContext = signatureCanvas.getContext('2d');
+        const signatureError = document.getElementById('signature-error');
+        const submissionError = document.getElementById('submission-error');
+        const sendButton = document.getElementById('send-application');
+        let hasSignature = false;
+        let drawing = false;
 
         if (nextUrl) {
             const isHttp = /^https?:$/.test(window.location.protocol);
@@ -393,16 +430,170 @@
                 }
             });
 
-            loanForm?.addEventListener('submit', (event) => {
+        }
+
+        const clearSignature = () => {
+            signatureContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            hasSignature = false;
+            signatureError.textContent = '';
+        };
+
+        const signaturePoint = (event) => {
+            const rect = signatureCanvas.getBoundingClientRect();
+            return {
+                x: (event.clientX - rect.left) * signatureCanvas.width / rect.width,
+                y: (event.clientY - rect.top) * signatureCanvas.height / rect.height
+            };
+        };
+
+        signatureCanvas.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0 || sendButton.disabled) return;
+            event.preventDefault();
+            drawing = true;
+            signatureCanvas.setPointerCapture(event.pointerId);
+            const point = signaturePoint(event);
+            signatureContext.beginPath();
+            signatureContext.moveTo(point.x, point.y);
+        });
+
+        signatureCanvas.addEventListener('pointermove', (event) => {
+            if (!drawing) return;
+            const point = signaturePoint(event);
+            signatureContext.strokeStyle = '#111827';
+            signatureContext.lineWidth = 3;
+            signatureContext.lineCap = 'round';
+            signatureContext.lineJoin = 'round';
+            signatureContext.lineTo(point.x, point.y);
+            signatureContext.stroke();
+            hasSignature = true;
+            signatureError.textContent = '';
+        });
+        signatureCanvas.addEventListener('pointerup', () => { drawing = false; });
+        signatureCanvas.addEventListener('pointercancel', () => { drawing = false; });
+        signatureCanvas.addEventListener('lostpointercapture', () => { drawing = false; });
+        document.getElementById('clear-signature').addEventListener('click', clearSignature);
+
+        document.getElementById('edit-application').addEventListener('click', () => {
+            contractStep.hidden = true;
+            applicationStep.hidden = false;
+            contractAcceptance.checked = false;
+            contractAcceptance.disabled = true;
+            contractSubmission.value = '';
+            submissionError.textContent = '';
+            clearSignature();
+            montoSolicitadoInput.focus();
+        });
+
+        const findPayment = () => {
+            const planButton = Array.from(document.querySelectorAll('.plan-toggle'))
+                .find((button) => button.dataset.plan === planElegido.value);
+            if (!planButton) return null;
+            const panel = document.getElementById(planButton.dataset.target);
+            const amount = Number(montoSolicitadoInput.value);
+            for (const item of panel.querySelectorAll('li')) {
+                const values = Array.from(item.textContent.matchAll(/\$\s*([\d.]+)/g), (match) => Number(match[1].replace(/\./g, '')));
+                if (values.length === 2 && values[0] === amount) return values[1];
+            }
+            return null;
+        };
+
+        const paymentDate = (firstDate, offset) => {
+            const [year, month, day] = firstDate.split('-').map(Number);
+            const target = new Date(0);
+            target.setUTCFullYear(year, month - 1 + offset, 1);
+            target.setUTCHours(0, 0, 0, 0);
+            const endOfMonth = new Date(target);
+            endOfMonth.setUTCFullYear(target.getUTCFullYear(), target.getUTCMonth() + 1, 0);
+            const lastDay = endOfMonth.getUTCDate();
+            target.setUTCDate(Math.min(day, lastDay));
+            return new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC' }).format(target);
+        };
+
+        const buildContract = (payment) => {
+            const fields = new FormData(loanForm);
+            const count = Number.parseInt(planElegido.value, 10);
+            const money = (value) => new Intl.NumberFormat('es-AR', {
+                style: 'currency', currency: 'ARS', maximumFractionDigits: 0
+            }).format(value);
+            const address = [fields.get('Direccion_Calle'), fields.get('Direccion_Linea_2'), fields.get('Ciudad'),
+                fields.get('Estado_Provincia'), fields.get('Codigo_Postal')].filter(Boolean).join(', ');
+            const paragraphs = [
+                'PRIMERA – IDENTIFICACIÓN DE LAS PARTES',
+                'Mutuante: Asesor Braian Ruaimi, CUIT 20-38390335-2, domicilio Haramboure 44, actuando en carácter de persona humana y responsable de la actividad comercial desarrollada bajo la firma MindSetCapital.',
+                'EL MUTUANTE desarrolla las tareas de gestión comercial, evaluación, administración y seguimiento de las operaciones bajo el nombre comercial MIND-SET-CAPITAL, desempeñándose como responsable comercial y asesor de operaciones.',
+                'Por la otra parte, la persona cuyos datos identificatorios constan en el formulario de solicitud electrónica asociado a la presente operación, en adelante denominada EL MUTUARIO.',
+                'Las partes manifiestan su voluntad de celebrar el presente contrato en los términos que siguen.',
+                'SEGUNDA – OBJETO DEL CONTRATO',
+                'EL MUTUANTE entrega a EL MUTUARIO, en calidad de préstamo de dinero, la suma de capital indicada en las condiciones particulares del presente instrumento.',
+                'EL MUTUARIO se obliga a restituir el capital efectivamente recibido, junto con los intereses compensatorios previamente acordados, conforme al plan de financiación y cronograma de pagos establecidos.',
+                'La operación constituye un contrato de mutuo dinerario conforme a los artículos 1525 y siguientes del Código Civil y Comercial de la Nación.',
+                `Solicitante: ${fields.get('Nombre')} ${fields.get('Apellido')}, DNI ${fields.get('DNI')}, domicilio ${address}.`,
+                `Monto solicitado: ${money(Number(montoSolicitadoInput.value))}. Plan: ${planElegido.value}. Importe por cuota: ${money(payment)}. Total a pagar: ${money(payment * count)}.`,
+                'La solicitud está sujeta a aprobación y desembolso. Las fechas indicadas son sugeridas a partir de la fecha de pago ingresada; la primera corresponde a la fecha seleccionada y las restantes son mensuales. en el mismo dia y mes correspondiente que se indica en la solicitud.',
+                'Cronograma :',
+                ...Array.from({ length: count }, (_, index) => `Cuota ${index + 1}: ${money(payment)} - ${paymentDate(fields.get('Fecha_Pago'), index)}.`),
+                'Condiciones de contrato aceptadas en la solicitud:',
+                ...Array.from(document.querySelectorAll('.terms-box p'), (paragraph) => paragraph.textContent.trim())
+            ];
+            contractContent.replaceChildren(...paragraphs.map((text) => {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = text;
+                return paragraph;
+            }));
+            contractSubmission.value = paragraphs.join('\n');
+        };
+
+        loanForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (contractStep.hidden) {
                 if (!planElegido.value) {
-                    event.preventDefault();
                     planError.textContent = 'Seleccione un plan de cuotas para continuar.';
                     picker.classList.add('is-open');
                     pickerToggle.setAttribute('aria-expanded', 'true');
                     pickerToggle.focus();
+                    return;
                 }
-            });
-        }
+                const payment = findPayment();
+                if (payment === null) {
+                    montoError.textContent = 'Seleccione un monto publicado para el plan elegido.';
+                    montoSolicitadoInput.focus();
+                    return;
+                }
+                montoError.textContent = '';
+                buildContract(payment);
+                applicationStep.hidden = true;
+                contractStep.hidden = false;
+                contractAcceptance.disabled = false;
+                document.getElementById('contract-title').focus();
+                return;
+            }
+
+            if (!hasSignature) {
+                signatureError.textContent = 'Firma en el recuadro antes de enviar la solicitud.';
+                signatureCanvas.focus();
+                return;
+            }
+            sendButton.disabled = true;
+            document.getElementById('edit-application').disabled = true;
+            document.getElementById('clear-signature').disabled = true;
+            submissionError.textContent = '';
+            try {
+                const signature = await new Promise((resolve) => signatureCanvas.toBlob(resolve, 'image/png'));
+                if (!signature) throw new Error('No se pudo generar la imagen de la firma.');
+                const data = new FormData(loanForm);
+                data.delete('redirect');
+                data.append('attachment', signature, 'firma.png');
+                const response = await fetch(loanForm.action, { method: 'POST', body: data });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'El servicio rechazó la solicitud.');
+                window.location.assign(nextUrl.value);
+            } catch (error) {
+                submissionError.textContent = `No se pudo enviar la solicitud: ${error.message}. Inténtalo nuevamente.`;
+                sendButton.disabled = false;
+                document.getElementById('edit-application').disabled = false;
+                document.getElementById('clear-signature').disabled = false;
+            }
+        });
     </script>
 </body>
 </html>

@@ -9,7 +9,7 @@ https://braianruaimi.github.io/mindsetcapitalclientes/
 
 ## 📋 Descripción del Proyecto
 
-Plataforma moderna de solicitud de préstamos express con diseño glassmorphic responsivo, optimizado para desktop, tablet y móvil (iOS y Android). Integrada con FormSubmit.co para entrega de solicitudes por correo electrónico.
+Plataforma moderna de solicitud de préstamos express con diseño glassmorphic responsivo, optimizado para desktop, tablet y móvil (iOS y Android). Integrada con Web3Forms para entrega de solicitudes por correo electrónico.
 
 ### ✨ Características Principales
 
@@ -17,8 +17,8 @@ Plataforma moderna de solicitud de préstamos express con diseño glassmorphic r
 - 📱 **100% Responsive**: Optimizado para iOS, Android, tablet y desktop
 - 🎨 **Diseño Glassmorphic Moderno**: Efecto de cristal con gradientes y blur
 - ✅ **Validación en Tiempo Real**: Campos requeridos y formato de datos
-- 🔐 **Seguridad Anti-spam**: Honeypot field + reCAPTCHA habilitado
-- 📧 **Integración con FormSubmit.co**: Envío automático de solicitudes por email
+- 🔐 **Seguridad Anti-spam**: Campo honeypot
+- 📧 **Integración con Web3Forms**: Envío automático de solicitudes por email
 - ♿ **Accesibilidad WCAG**: ARIA labels, navegación por teclado, contraste adecuado
 - 🎭 **Animaciones Suaves**: Transiciones, cascadas y efectos de entrada
 - 📍 **Geolocalización**: Campos para dirección completa
@@ -45,7 +45,7 @@ mindsetcapitalclientes/
 - Sincronización de selección de planes
 - Auto-llenado de montos desde lista de planes
 - Dropdown personalizado con animaciones en cascada
-- FormSubmit.co integration
+- Integración con Web3Forms PRO para adjuntar la firma
 
 #### **styles.css**
 - Sistema de variables CSS
@@ -85,6 +85,14 @@ mindsetcapitalclientes/
 | **2 Cuotas** | $100K, $200K, $300K, $500K |
 | **3 Cuotas** | $200K, $300K, $500K |
 | **6 Cuotas** | $200K, $300K, $500K, $1M, $2M |
+
+### Revisión y firma de la solicitud
+
+- Solo se aceptan combinaciones de plan y monto publicadas.
+- Antes del envío, el cliente revisa los importes, el total y los vencimientos sugeridos. La primera fecha es la ingresada; las siguientes son mensuales y, si el día no existe, se utiliza el último día del mes.
+- La solicitud requiere aceptar el contrato y dibujar una firma electrónica manuscrita. No es una firma digital certificada.
+- El texto revisado y la aceptación se envían con la solicitud; la firma se adjunta como PNG mediante Web3Forms PRO. La página de éxito aparece únicamente cuando el servicio confirma el envío.
+- Las condiciones existentes se incluyen sin modificar y requieren revisión legal, en particular la declaración de recepción del dinero antes de la aprobación.
 
 ---
 
@@ -127,8 +135,7 @@ mindsetcapitalclientes/
 
 ## 🔐 Seguridad
 
-- **Honeypot Field**: Campo oculto `_honey` para detectar bots
-- **reCAPTCHA**: `_captcha=true` en FormSubmit
+- **Honeypot Field**: Campo oculto `botcheck` para detectar bots
 - **Validación HTML5**: `required`, `type="email"`, etc.
 - **Email Destinatario**: mind.set.capital.pres@gmail.com
 - **Página de Éxito**: Redirige a gracias.html tras envío
@@ -137,12 +144,11 @@ mindsetcapitalclientes/
 
 ## ⚙️ Configuración
 
-### FormSubmit.co
+### Web3Forms
 ```
-action: https://formsubmit.co/mind.set.capital.pres@gmail.com
-_template: "table"
-_captcha: "true"
-_next: gracias.html
+action: https://api.web3forms.com/submit
+attachment: firma.png (requiere Web3Forms PRO)
+redirect: gracias.html después de confirmar el envío
 ```
 
 ### Viewport (iOS/Android)
@@ -226,15 +232,12 @@ _next: gracias.html
 ## 🔧 Personalización
 
 ### Cambiar Email Destinatario
-En `index.html`, línea del action del form:
-```html
-<form action="https://formsubmit.co/TU_EMAIL@example.com" method="POST">
-```
+Configurar el destinatario asociado a la clave de acceso en Web3Forms.
 
 ### Cambiar Página de Éxito
-En `index.html`, cambiar el valor de `_next`:
+En `index.html`, cambiar el destino configurado en el script para `next-url`:
 ```html
-<input type="hidden" name="_next" id="next-url" value="tu-pagina.html">
+<input type="hidden" name="redirect" id="next-url" value="tu-pagina.html">
 ```
 
 ### Modificar Planes
